@@ -2,14 +2,6 @@
 
 This project is a continuation of the previous Kafka producer homework. It uses the same Amazon Reviews dataset, streams review rows into Kafka as tweet-like events, and adds a new consumer component that continuously reads messages from the `tweets` topic and writes selected fields into minute-based CSV files.
 
-## Repository name
-
-Recommended GitHub repository name:
-
-```text
-amazon-reviews-kafka-consumer-files
-```
-
 ## About
 
 ```text
