@@ -2,12 +2,6 @@
 
 This project is a continuation of the previous Kafka producer homework. It uses the same Amazon Reviews dataset, streams review rows into Kafka as tweet-like events, and adds a new consumer component that continuously reads messages from the `tweets` topic and writes selected fields into minute-based CSV files.
 
-## About
-
-```text
-Kafka consumer pipeline that reads tweet-like Amazon Reviews events and writes author_id, created_at, and text into minute-based CSV files using Docker Compose.
-```
-
 ## Task formulation
 
 The system simulates a tweet stream based on the Amazon Reviews CSV dataset.
