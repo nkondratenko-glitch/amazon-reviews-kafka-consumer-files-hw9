@@ -1,0 +1,85 @@
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.1
+    container_name: hw9-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - kafka-network
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: hw9-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks:
+      - kafka-network
+    healthcheck:
+      test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  tweet-producer:
+    build:
+      context: .
+      dockerfile: Dockerfile.producer
+    container_name: hw9-tweet-producer
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      INPUT_FILE: /app/data/amazon_reviews.csv
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC: tweets
+      MIN_RATE: 10
+      MAX_RATE: 15
+      LOOP: "true"
+      MAX_MESSAGES: 0
+    volumes:
+      - ./data:/app/data:ro
+    networks:
+      - kafka-network
+    restart: unless-stopped
+
+  tweet-consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile.consumer
+    container_name: hw9-tweet-consumer
+    depends_on:
+      kafka:
+        condition: service_healthy
+      tweet-producer:
+        condition: service_started
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC: tweets
+      KAFKA_GROUP_ID: tweet-file-writer
+      OUTPUT_DIR: /app/output
+      AUTO_OFFSET_RESET: earliest
+    volumes:
+      - ./output:/app/output
+    networks:
+      - kafka-network
+    restart: unless-stopped
+
+networks:
+  kafka-network:
+    name: kafka-network
+    driver: bridge
